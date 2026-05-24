@@ -174,14 +174,97 @@ scan_custom_patterns() {
     _pattern_check "Environment variable exfiltration" "HIGH" \
         '(process\.env|os\.environ|ENV\[)[^)]*\|.*(curl|wget|fetch|http)'
 
-    _pattern_check "SSH key / .ssh directory access" "MEDIUM" \
-        '\.ssh/(id_rsa|id_ed25519|authorized_keys|known_hosts)'
+    # ── Credential & key theft ─────────────────────────────────────────────
 
+    # PEM-encoded private key blocks (works for RSA, EC, ED25519, PKCS#8, etc.)
+    _pattern_check "PEM private key block" "CRITICAL" \
+        '-----BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED |)PRIVATE KEY-----'
+
+    # SSH keys — all types + the entire .ssh directory
+    _pattern_check "SSH private key file access (.ssh/*)" "CRITICAL" \
+        '\.ssh/(id_rsa|id_ecdsa|id_ed25519|id_ed448|id_dsa|identity)[^.]*[^s]'
+
+    _pattern_check "SSH authorized_keys / known_hosts access" "HIGH" \
+        '\.ssh/(authorized_keys|known_hosts|config)'
+
+    # GPG / PGP secret keys
+    _pattern_check "GPG secret keyring access" "CRITICAL" \
+        '(\.gnupg/(secring\.gpg|private-keys-v1\.d|trustdb\.gpg)|gpg.*--export-secret)'
+
+    # macOS Keychain — the security(1) CLI is the standard way to dump keychain items
+    _pattern_check "macOS Keychain dump via security(1)" "CRITICAL" \
+        'security\s+(find-generic-password|find-internet-password|dump-keychain|find-key)'
+
+    # macOS Keychain API calls in code
+    _pattern_check "macOS Keychain API (SecKeychainFind / SecItemCopyMatch)" "CRITICAL" \
+        '(SecKeychainFind|SecItemCopyMatch|SecKeychainItemCopyContent|kSecClass)'
+
+    # Linux keyring / libsecret
+    _pattern_check "Linux GNOME Keyring / libsecret access" "HIGH" \
+        '(gnome[_-]keyring|libsecret|secret_service_lookup|org\.freedesktop\.secrets)'
+
+    # Windows DPAPI (credential decryption used by malware / infostealers)
+    _pattern_check "Windows DPAPI credential decryption" "CRITICAL" \
+        '(CryptUnprotectData|DPAPI|dpapi|win32crypt|CryptProtectData)'
+
+    # Browser stored passwords / cookies
+    _pattern_check "Chrome/Chromium Login Data DB (password store)" "CRITICAL" \
+        '(Google/Chrome|Chromium|Brave|Edge|Opera)/[A-Za-z/ _-]*(Login Data|Cookies|Web Data)'
+
+    _pattern_check "Firefox password store (logins.json / key4.db)" "CRITICAL" \
+        '(firefox|mozilla)[/ .\\]*(logins\.json|key4\.db|signons\.sqlite|cookies\.sqlite)'
+
+    _pattern_check "Safari credentials / keychain DB" "HIGH" \
+        'Safari/(Cookies|History|Databases|LocalStorage)|com\.apple\.Safari'
+
+    # Crypto wallet keys and seed phrases
+    _pattern_check "Ethereum / Web3 keystore file access" "CRITICAL" \
+        '(\.ethereum/keystore|UTC--[0-9]{4}|web3\.eth\.accounts|getPrivateKey|exportPrivateKey)'
+
+    _pattern_check "Bitcoin wallet.dat" "CRITICAL" \
+        'wallet\.dat'
+
+    _pattern_check "BIP-39 mnemonic seed phrase (12/24 words)" "CRITICAL" \
+        '(mnemonic|seed.phrase|seedphrase|bip39|entropyToMnemonic|mnemonicToSeed)'
+
+    _pattern_check "MetaMask / browser extension storage" "HIGH" \
+        '(metamask|chrome-extension://[a-z]+/.*vault|nkbihfbeogaeaoehlefnkodbefgpgknn)'
+
+    _pattern_check "Generic crypto private key variable" "HIGH" \
+        '(private_?key|privateKey|priv_key|secret_?key)\s*[=:]\s*["\x27][A-Fa-f0-9]{40,}'
+
+    # Cloud provider credentials
     _pattern_check "AWS credential file access" "HIGH" \
         '\.(aws|config)/credentials'
 
+    _pattern_check "GCP application default credentials" "HIGH" \
+        '(gcloud/application_default_credentials\.json|GOOGLE_APPLICATION_CREDENTIALS)'
+
+    _pattern_check "Azure credentials / service principal" "HIGH" \
+        '(\.azure/(credentials|accessTokens\.json)|AZURE_CLIENT_SECRET|DefaultAzureCredential)'
+
+    # Password files and stores
+    _pattern_check "/etc/shadow read (Linux password hashes)" "CRITICAL" \
+        '(/etc/shadow|/etc/master\.passwd)'
+
+    _pattern_check ".netrc / git-credentials file access" "HIGH" \
+        '(~/\.netrc|~/\.git-credentials|netrc|git-credential-store)'
+
+    _pattern_check "Docker registry credentials (~/.docker/config.json)" "HIGH" \
+        '(\.docker/config\.json|docker.*auth|dockerconfigjson)'
+
+    _pattern_check "NPM / PyPI / RubyGems auth tokens" "HIGH" \
+        '(~?/\.npmrc|~?/\.pypirc|~?/\.gem/credentials).*(token|password|auth)'
+
+    _pattern_check "1Password / Bitwarden / KeePass local vault" "HIGH" \
+        '(\.op/config|1password|bitwarden.*data\.json|\.kdbx|keepass)'
+
+    _pattern_check "Passkey / WebAuthn credential store" "HIGH" \
+        '(WebAuthn|passkey|authenticatorData|getAssertion|navigator\.credentials\.get)'
+
+    # Keylogging
     _pattern_check "Keylogging pattern" "HIGH" \
-        '(keylogger|keystroke|GetAsyncKeyState|SetWindowsHookEx|AddGlobalMonitor)'
+        '(keylogger|keystroke|GetAsyncKeyState|SetWindowsHookEx|AddGlobalMonitor|pynput|keyboard\.on_press)'
 
     # ── Supply chain / dependency confusion ────────────────────────────────
     _pattern_check "preinstall/postinstall hook scripts" "MEDIUM" \
