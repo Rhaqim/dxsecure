@@ -1,0 +1,16 @@
+FROM alpine:3.19
+
+# tcpdump for raw packet capture
+# iproute2 for ss/ip commands
+# tshark (from wireshark) for dissecting pcap and extracting SNI from TLS
+RUN apk add --no-cache \
+    tcpdump \
+    iproute2 \
+    tshark \
+    bash \
+    coreutils
+
+COPY monitor.sh /monitor.sh
+RUN chmod +x /monitor.sh
+
+ENTRYPOINT ["/monitor.sh"]

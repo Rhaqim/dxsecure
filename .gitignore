@@ -1,0 +1,39 @@
+# ── DXSecure runtime data (never commit) ─────────────────────────────────────
+# Generated Docker artifacts
+docker-compose.monitor.yml
+Dockerfile.app
+
+# Capture and report files
+*.pcap
+*.mitm
+*.log
+
+# ── OS files ──────────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ── Editor / IDE ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.envrc
+
+# ── Python (mitmproxy addon) ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.mypy_cache/
+
+# ── Shell test artifacts ──────────────────────────────────────────────────────
+*.bats
+
+# ── If someone accidentally runs dxsecure inside its own directory ────────────
+repos/
+reports/
